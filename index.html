@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Room Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f7fb;
+      color: #222;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 20px auto;
+      padding: 16px;
+    }
+    h1, h2 {
+      margin-bottom: 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      margin-top: 12px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: #1d4ed8; }
+    .btn-secondary {
+      background: #64748b;
+    }
+    .btn-danger {
+      background: #dc2626;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+    }
+    .summary-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: #eff6ff;
+      margin-top: 10px;
+    }
+    .positive { color: green; font-weight: bold; }
+    .negative { color: #dc2626; font-weight: bold; }
+    .muted { color: #666; }
+    .small-btn {
+      width: auto;
+      padding: 6px 10px;
+      margin-top: 0;
+      font-size: 12px;
+    }
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    @media (max-width: 640px) {
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Room Expense Tracker</h1>
+    <p class="muted">Track rent, shared expenses, and who owes whom.</p>
+
+    <div class="grid">
+      <!-- Members -->
+      <div class="card">
+        <h2>Members</h2>
+        <label>Member 1</label>
+        <input type="text" id="member1" placeholder="Enter member name" />
+        <label>Member 2</label>
+        <input type="text" id="member2" placeholder="Enter member name" />
+        <label>Member 3</label>
+        <input type="text" id="member3" placeholder="Enter member name" />
+        <label>Member 4</label>
+        <input type="text" id="member4" placeholder="Enter member name" />
+        <button onclick="saveMembers()">Save Members</button>
+      </div>
+
+      <!-- Add Rent -->
+      <div class="card">
+        <h2>Add Rent</h2>
+        <label>Month</label>
+        <input type="month" id="rentMonth" />
+        <label>Total Rent Amount</label>
+        <input type="number" id="rentAmount" placeholder="Enter rent amount" />
+        <label>Paid By</label>
+        <select id="rentPaidBy"></select>
+        <button onclick="addRent()">Add Rent</button>
+      </div>
+
+      <!-- Add Expense -->
+      <div class="card">
+        <h2>Add Shared Expense</h2>
+        <label>Title</label>
+        <input type="text" id="expenseTitle" placeholder="Example: Groceries" />
+        <label>Amount</label>
+        <input type="number" id="expenseAmount" placeholder="Enter amount" />
+        <label>Category</label>
+        <select id="expenseCategory">
+          <option value="Food">Food</option>
+          <option value="Electricity">Electricity</option>
+          <option value="Water">Water</option>
+          <option value="Internet">Internet</option>
+          <option value="Gas">Gas</option>
+          <option value="Cleaning">Cleaning</option>
+          <option value="Other">Other</option>
+        </select>
+        <label>Paid By</label>
+        <select id="expensePaidBy"></select>
+        <label>Date</label>
+        <input type="date" id="expenseDate" />
+        <button onclick="addExpense()">Add Expense</button>
+      </div>
+
+      <!-- Summary -->
+      <div class="card">
+        <h2>Summary</h2>
+        <div id="summary"></div>
+        <div class="top-actions">
+          <button class="btn-secondary" onclick="renderAll()">Refresh</button>
+          <button class="btn-danger" onclick="clearAllData()">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px;">
+      <!-- Rent Table -->
+      <div class="card">
+        <h2>Rent Records</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Amount</th>
+              <th>Paid By</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="rentTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Expense Table -->
+      <div class="card">
+        <h2>Expense Records</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>Paid By</th>
+              <th>Date</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="expenseTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:16px;">
+      <!-- Member Balances -->
+      <div class="card">
+        <h2>Member Balances</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Paid</th>
+              <th>Should Pay</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody id="balanceTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Settlement -->
+      <div class="card">
+        <h2>Settlement Suggestions</h2>
+        <div id="settlementBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "roomExpenseTrackerData";
+
+    let appData = {
+      members: ["Member 1", "Member 2", "Member 3", "Member 4"],
+      rents: [],
+      expenses: []
+    };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        appData = JSON.parse(saved);
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+    }
+
+    function saveMembers() {
+      const m1 = document.getElementById("member1").value.trim() || "Member 1";
+      const m2 = document.getElementById("member2").value.trim() || "Member 2";
+      const m3 = document.getElementById("member3").value.trim() || "Member 3";
+      const m4 = document.getElementById("member4").value.trim() || "Member 4";
+
+      appData.members = [m1, m2, m3, m4];
+      saveData();
+      populateMemberFields();
+      renderAll();
+      alert("Members saved successfully.");
+    }
+
+    function populateMemberFields() {
+      document.getElementById("member1").value = appData.members[0] || "";
+      document.getElementById("member2").value = appData.members[1] || "";
+      document.getElementById("member3").value = appData.members[2] || "";
+      document.getElementById("member4").value = appData.members[3] || "";
+
+      const rentPaidBy = document.getElementById("rentPaidBy");
+      const expensePaidBy = document.getElementById("expensePaidBy");
+
+      rentPaidBy.innerHTML = "";
+      expensePaidBy.innerHTML = "";
+
+      appData.members.forEach(member => {
+        const option1 = document.createElement("option");
+        option1.value = member;
+        option1.textContent = member;
+        rentPaidBy.appendChild(option1);
+
+        const option2 = document.createElement("option");
+        option2.value = member;
+        option2.textContent = member;
+        expensePaidBy.appendChild(option2);
+      });
+    }
+
+    function addRent() {
+      const month = document.getElementById("rentMonth").value;
+      const amount = parseFloat(document.getElementById("rentAmount").value);
+      const paidBy = document.getElementById("rentPaidBy").value;
+
+      if (!month || !amount || amount <= 0 || !paidBy) {
+        alert("Please enter valid rent details.");
+        return;
+      }
+
+      appData.rents.push({
+        id: Date.now(),
+        month,
+        amount,
+        paidBy
+      });
+
+      saveData();
+      document.getElementById("rentMonth").value = "";
+      document.getElementById("rentAmount").value = "";
+      renderAll();
+    }
+
+    function addExpense() {
+      const title = document.getElementById("expenseTitle").value.trim();
+      const amount = parseFloat(document.getElementById("expenseAmount").value);
+      const category = document.getElementById("expenseCategory").value;
+      const paidBy = document.getElementById("expensePaidBy").value;
+      const date = document.getElementById("expenseDate").value;
+
+      if (!title || !amount || amount <= 0 || !category || !paidBy || !date) {
+        alert("Please enter valid expense details.");
+        return;
+      }
+
+      appData.expenses.push({
+        id: Date.now(),
+        title,
+        amount,
+        category,
+        paidBy,
+        date
+      });
+
+      saveData();
+      document.getElementById("expenseTitle").value = "";
+      document.getElementById("expenseAmount").value = "";
+      document.getElementById("expenseDate").value = "";
+      renderAll();
+    }
+
+    function deleteRent(id) {
+      appData.rents = appData.rents.filter(item => item.id !== id);
+      saveData();
+      renderAll();
+    }
+
+    function deleteExpense(id) {
+      appData.expenses = appData.expenses.filter(item => item.id !== id);
+      saveData();
+      renderAll();
+    }
+
+    function formatCurrency(amount) {
+      return "₹" + Number(amount).toFixed(2);
+    }
+
+    function getTotals() {
+      const totalRent = appData.rents.reduce((sum, item) => sum + item.amount, 0);
+      const totalExpenses = appData.expenses.reduce((sum, item) => sum + item.amount, 0);
+      const grandTotal = totalRent + totalExpenses;
+      const perPerson = grandTotal / appData.members.length;
+
+      const paidMap = {};
+      appData.members.forEach(member => paidMap[member] = 0);
+
+      appData.rents.forEach(item => {
+        if (paidMap[item.paidBy] !== undefined) {
+          paidMap[item.paidBy] += item.amount;
+        }
+      });
+
+      appData.expenses.forEach(item => {
+        if (paidMap[item.paidBy] !== undefined) {
+          paidMap[item.paidBy] += item.amount;
+        }
+      });
+
+      return { totalRent, totalExpenses, grandTotal, perPerson, paidMap };
+    }
+
+    function renderSummary() {
+      const { totalRent, totalExpenses, grandTotal, perPerson } = getTotals();
+      const summaryDiv = document.getElementById("summary");
+
+      summaryDiv.innerHTML = `
+        <div class="summary-box"><strong>Total Rent:</strong> ${formatCurrency(totalRent)}</div>
+        <div class="summary-box"><strong>Total Shared Expenses:</strong> ${formatCurrency(totalExpenses)}</div>
+        <div class="summary-box"><strong>Grand Total:</strong> ${formatCurrency(grandTotal)}</div>
+        <div class="summary-box"><strong>Per Person Share:</strong> ${formatCurrency(perPerson)}</div>
+      `;
+    }
+
+    function renderRents() {
+      const tbody = document.getElementById("rentTableBody");
+      tbody.innerHTML = "";
+
+      if (appData.rents.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">No rent records added.</td></tr>`;
+        return;
+      }
+
+      appData.rents.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.month}</td>
+          <td>${formatCurrency(item.amount)}</td>
+          <td>${item.paidBy}</td>
+          <td><button class="small-btn btn-danger" onclick="deleteRent(${item.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderExpenses() {
+      const tbody = document.getElementById("expenseTableBody");
+      tbody.innerHTML = "";
+
+      if (appData.expenses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">No expense records added.</td></tr>`;
+        return;
+      }
+
+      appData.expenses.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.title}</td>
+          <td>${item.category}</td>
+          <td>${formatCurrency(item.amount)}</td>
+          <td>${item.paidBy}</td>
+          <td>${item.date}</td>
+          <td><button class="small-btn btn-danger" onclick="deleteExpense(${item.id})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderBalances() {
+      const tbody = document.getElementById("balanceTableBody");
+      tbody.innerHTML = "";
+
+      const { perPerson, paidMap } = getTotals();
+
+      appData.members.forEach(member => {
+        const paid = paidMap[member] || 0;
+        const balance = paid - perPerson;
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${member}</td>
+          <td>${formatCurrency(paid)}</td>
+          <td>${formatCurrency(perPerson)}</td>
+          <td class="${balance >= 0 ? 'positive' : 'negative'}">
+            ${balance >= 0 ? '+' : ''}${formatCurrency(balance)}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderSettlement() {
+      const box = document.getElementById("settlementBox");
+      const { perPerson, paidMap } = getTotals();
+
+      let creditors = [];
+      let debtors = [];
+
+      appData.members.forEach(member => {
+        const balance = (paidMap[member] || 0) - perPerson;
+        if (balance > 0.009) {
+          creditors.push({ member, amount: balance });
+        } else if (balance < -0.009) {
+          debtors.push({ member, amount: Math.abs(balance) });
+        }
+      });
+
+      let settlements = [];
+
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        let debtor = debtors[i];
+        let creditor = creditors[j];
+        let payAmount = Math.min(debtor.amount, creditor.amount);
+
+        settlements.push(`${debtor.member} should pay ${creditor.member} ${formatCurrency(payAmount)}`);
+
+        debtor.amount -= payAmount;
+        creditor.amount -= payAmount;
+
+        if (debtor.amount < 0.01) i++;
+        if (creditor.amount < 0.01) j++;
+      }
+
+      if (settlements.length === 0) {
+        box.innerHTML = `<p class="positive">All balances are settled.</p>`;
+      } else {
+        box.innerHTML = settlements.map(item => `<div class="summary-box">${item}</div>`).join("");
+      }
+    }
+
+    function clearAllData() {
+      const confirmClear = confirm("Are you sure you want to delete all data?");
+      if (!confirmClear) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      appData = {
+        members: ["Member 1", "Member 2", "Member 3", "Member 4"],
+        rents: [],
+        expenses: []
+      };
+      populateMemberFields();
+      renderAll();
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderRents();
+      renderExpenses();
+      renderBalances();
+      renderSettlement();
+    }
+
+    function init() {
+      loadData();
+      populateMemberFields();
+      renderAll();
+
+      const today = new Date().toISOString().split("T")[0];
+      document.getElementById("expenseDate").value = today;
+    }
+
+    init();
+  </script>
+</body>
+</html>
